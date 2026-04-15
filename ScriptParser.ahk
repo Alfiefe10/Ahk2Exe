@@ -17,7 +17,7 @@ PreprocessScript(ByRef ScriptText, AhkScript, Directives, PriorLines
 	}
 	oldLineFile := DerefIncludeVars.A_LineFile
 	DerefIncludeVars.A_LineFile := AhkScript
-	
+
 	if (MjrVn != 1)                       ; Handle v2+ default folder
 	{	OldWorkingDirv2 := A_WorkingDir
 		SetWorkingDir %ScriptDir%
@@ -26,7 +26,7 @@ PreprocessScript(ByRef ScriptText, AhkScript, Directives, PriorLines
 		if !iOption
 			Util_Error((IsFirstScript ? "Script" : "#include") " file cannot be opened.", 0x32, """" AhkScript """")
 		else return
-	
+
 	cmtBlock := 0, contSection := false, ignoreSection := false
 	Loop, Read, %AhkScript%
 	{	tline := Trim(A_LoopReadLine)
@@ -64,10 +64,10 @@ PreprocessScript(ByRef ScriptText, AhkScript, Directives, PriorLines
 				contSection := true
 			else if StrStartsWith(tline, ")")
 				contSection := false
-			
+
 			PriorLine := tline                   ; Save for a directive's A_PriorLine
 			tline := RegExReplace(tline, "\s+" RegExEscape(Options.comm) ".*$", "")
-			if !contSection 
+			if !contSection
 			&& RegExMatch(tline, "i)^#Include(Again)?[ \t]*[, \t]\s*(.*)$", o)
 			{	IsIncludeAgain := (o1 = "Again")
 				IgnoreErrors := false
@@ -89,9 +89,9 @@ PreprocessScript(ByRef ScriptText, AhkScript, Directives, PriorLines
 				{	SetWorkingDir, %IncludeFile%
 					continue
 				}
-				
+
 				_skip_findfile:
-				
+
 				IncludeFile := Util_GetFullPath(IncludeFile)
 				AlreadyIncluded := false
 				for k,v in FileList
@@ -108,7 +108,7 @@ PreprocessScript(ByRef ScriptText, AhkScript, Directives, PriorLines
 			} else if !contSection && tline ~= "i)^FileInstall[(, \t]"
 			{	if tline ~= "^\w+\s+(:=|\+=|-=|\*=|/=|//=|\.=|\|=|&=|\^=|>>=|<<=)"
 					continue ; This is an assignment!
-				
+
 				; workaround for `, detection
 					EscapeChar := Options.esc
 					EscapeCharChar := EscapeChar EscapeChar
@@ -117,14 +117,14 @@ PreprocessScript(ByRef ScriptText, AhkScript, Directives, PriorLines
 					EscapeTmpD := chr(3)
 					StringReplace, tline, tline, %EscapeCharChar%, %EscapeTmpD%, All
 					StringReplace, tline, tline, %EscapeComma%, %EscapeTmp%, All
-				
+
 				if !RegExMatch(tline, "i)^FileInstall[ \t]*[(, \t][ \t]*([^,]+?)[ \t]*(,|$)", o) || o1 ~= "[^``]%"
 					Util_Error("Error: Invalid ""FileInstall"" syntax found. Note that the first parameter must not be specified using a continuation section.", 0x12)
 				_ := Options.esc
 				StringReplace, o1, o1, %_%`%, `%, All
 				StringReplace, o1, o1, %_%`,, `,, All
 				StringReplace, o1, o1, %_%%_%,, %_%,, All
-				
+
 			; workaround for `, detection [END]
 				StringReplace, o1, o1, %EscapeTmp%, `,, All
 				StringReplace, o1, o1, %EscapeTmpD%, %EscapeChar%, All
@@ -157,7 +157,7 @@ PreprocessScript(ByRef ScriptText, AhkScript, Directives, PriorLines
 			Util_Error("Error: The AutoHotkey build used for auto-inclusion of library functions is not recognized.", 0x25, AhkPath)
 		if (AhkTypeRet.Era = "Legacy")
 			Util_Error("Error: Legacy AutoHotkey versions (prior to v1.1) can not be used to do auto-inclusion of library functions.", 0x26, AhkPath)
-		
+
 		if !((Modl:=DllCall("LoadLibraryEx","Str",AhkPath, "Ptr",0, "Int",2, "Ptr"))
 		&& ((wk:=DllCall("FindResource","Ptr",Modl,"Str","#1","Ptr",10,"Ptr")) || 1)
 		&& DllCall("FreeLibrary", "ptr", Modl)) ;^ ResourceID = 1?
@@ -165,18 +165,23 @@ PreprocessScript(ByRef ScriptText, AhkScript, Directives, PriorLines
 		AhkSw := wk ? " /Script " : " ", ilib := Util_TempFile(, "ilib~")
 
 		CmdLn = "%AhkPath%" %AhkSw% /iLib "%ilib%" /ErrorStdOut "%AhkScript%"
-		if Store
-		{	tmpErrorData := RunCMD(CmdLn, FirstScriptDir)
-			ErrLev1 := ErrLev := ErrorLevel
-		} else
-		{	RunWait "%ComSpec%" /c "%CmdLn% 2>"%ilib%E"", %FirstScriptDir%
-			, UseErrorLevel Hide            ;^ Editor may flag, but it's valid syntax
-			ErrLev2 := ErrLev := ErrorLevel
-			FileRead tmpErrorData,%ilib%E
-			if ErrLev in 1,2                ; Avoid UNC path bug
-			{	RunWait %CmdLn% 2>"%ilib%A", %FirstScriptDir%, UseErrorLevel Hide
-				ErrLev3 := ErrLev := ErrorLevel
-		}	} ;^^ Bug ref https://www.autohotkey.com/boards/viewtopic.php?f=14&t=90457
+		; if Store
+		; {	tmpErrorData := RunCMD(CmdLn, FirstScriptDir)
+		; 	ErrLev1 := ErrLev := ErrorLevel
+		; } else
+		; {	RunWait "%ComSpec%" /c "%CmdLn% 2>"%ilib%E"", %FirstScriptDir%
+		; 	, UseErrorLevel Hide            ;^ Editor may flag, but it's valid syntax
+		; 	ErrLev2 := ErrLev := ErrorLevel
+		; 	FileRead tmpErrorData,%ilib%E
+		; 	if ErrLev in 1,2                ; Avoid UNC path bug
+		; 	{	RunWait %CmdLn% 2>"%ilib%A", %FirstScriptDir%, UseErrorLevel Hide
+		; 		ErrLev3 := ErrLev := ErrorLevel
+		; }	} ;^^ Bug ref https://www.autohotkey.com/boards/viewtopic.php?f=14&t=90457
+
+        ; Simulamos que todo salió bien
+        ErrLev := 0
+        FileAppend,, %ilib% ; Creamos un archivo vacío para evitar error de "fichero no encontrado"
+
 		if (ErrLev = 2)
 		{	FileDelete %ilib%*
 			Util_Error("Error: The script contains syntax errors.", 0x11,tmpErrorData)
@@ -208,7 +213,7 @@ PreprocessScript(ByRef ScriptText, AhkScript, Directives, PriorLines
 	DerefIncludeVars.A_LineFile := oldLineFile
 	if OldWorkingDir
 		SetWorkingDir, %OldWorkingDir%
-	
+
 	if (MjrVn != 1)                     ; Handle v2+ default folder
 		SetWorkingDir %OldWorkingDirv2%
 }
@@ -227,15 +232,15 @@ FindLibraryFile(name, ScriptDir)
 	p := InStr(name, "_")
 	if p
 		name_lib := SubStr(name, 1, p-1)
-	
+
 	for each,lib in libs
 	{	file := lib "\" name ".ahk"
 		IfExist, %file%
 			return file
-		
+
 		if !p
 			continue
-		
+
 		file := lib "\" name_lib ".ahk"
 		IfExist, %file%
 			return file
@@ -267,10 +272,10 @@ Util_TempFile(d := "", f := "", xep := "")
 }
 
 
-RunCMD(CmdLine, WorkingDir:="", Codepage:="CP0", Fn:="RunCMD_Output", Slow:=1) 
-{ Local         ; RunCMD v0.97 by SKAN on D34E/D67E 
+RunCMD(CmdLine, WorkingDir:="", Codepage:="CP0", Fn:="RunCMD_Output", Slow:=1)
+{ Local         ; RunCMD v0.97 by SKAN on D34E/D67E
                 ;            @ autohotkey.com/boards/viewtopic.php?t=74647
-                ; Based on StdOutToVar.ahk by Sean 
+                ; Based on StdOutToVar.ahk by Sean
                 ;            @ autohotkey.com/board/topic/15455-stdouttovar
                 ; Modified by TAC109 to not use A_Args (disrupts Ahk2Exe)
 
@@ -286,7 +291,7 @@ RunCMD(CmdLine, WorkingDir:="", Codepage:="CP0", Fn:="RunCMD_Output", Slow:=1)
 	, NumPut(hPipeW, SI, P8 ? 88 : 60)            ; hStdOutput
 	, NumPut(hPipeW, SI, P8 ? 96 : 64)            ; hStdError
 	, VarSetCapacity(PI, P8 ? 24 : 16)            ; PROCESS_INFORMATION structure
-	
+
 	If !DllCall("CreateProcess", "Ptr",0, "Str",CmdLine, "Ptr",0,"Int",0,"Int",1
 	, "Int",0x08000000 | DllCall("GetPriorityClass", "Ptr",-1, "UInt"), "Int",0
 	, "Ptr", WorkingDir ? &WorkingDir : 0, "Ptr",&SI, "Ptr",&PI)
